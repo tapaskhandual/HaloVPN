@@ -229,7 +229,7 @@ export default function HaloVPN() {
         key={i}
         style={[
           styles.signalBar,
-          { backgroundColor: i < bars ? '#4CAF50' : '#333' }
+          { backgroundColor: i < bars ? '#4A90E2' : '#2A4A73' }
         ]}
       />
     ));
