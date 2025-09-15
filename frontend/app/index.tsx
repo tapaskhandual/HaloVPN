@@ -51,19 +51,6 @@ interface ConnectionStats {
   currentSession: ConnectionSession | null;
 }
 
-const MOCK_SERVERS: VPNServer[] = [
-  { id: '1', country: 'United States', city: 'New York', flag: '🇺🇸', signal: 95, premium: false },
-  { id: '2', country: 'United States', city: 'Los Angeles', flag: '🇺🇸', signal: 88, premium: false },
-  { id: '3', country: 'United Kingdom', city: 'London', flag: '🇬🇧', signal: 92, premium: false },
-  { id: '4', country: 'Germany', city: 'Berlin', flag: '🇩🇪', signal: 89, premium: false },
-  { id: '5', country: 'France', city: 'Paris', flag: '🇫🇷', signal: 85, premium: false },
-  { id: '6', country: 'Canada', city: 'Toronto', flag: '🇨🇦', signal: 91, premium: false },
-  { id: '7', country: 'Japan', city: 'Tokyo', flag: '🇯🇵', signal: 87, premium: false },
-  { id: '8', country: 'Singapore', city: 'Singapore', flag: '🇸🇬', signal: 93, premium: false },
-  { id: '9', country: 'Australia', city: 'Sydney', flag: '🇦🇺', signal: 84, premium: false },
-  { id: '10', country: 'Netherlands', city: 'Amsterdam', flag: '🇳🇱', signal: 90, premium: false },
-];
-
 export default function HaloVPN() {
   const [connectionStats, setConnectionStats] = useState<ConnectionStats>({
     isConnected: false,
@@ -72,12 +59,56 @@ export default function HaloVPN() {
     dataUsed: '0 MB',
     uploadSpeed: '0 KB/s',
     downloadSpeed: '0 KB/s',
+    currentSession: null,
   });
   
+  const [servers, setServers] = useState<VPNServer[]>([]);
   const [selectedServer, setSelectedServer] = useState<VPNServer | null>(null);
   const [showServerList, setShowServerList] = useState(false);
   const [connectionStartTime, setConnectionStartTime] = useState<Date | null>(null);
-  const [dataCounter, setDataCounter] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  // Load servers and active session on app start
+  useEffect(() => {
+    loadServers();
+    checkActiveSession();
+  }, []);
+
+  const loadServers = async () => {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/servers`);
+      setServers(response.data);
+    } catch (error) {
+      console.error('Failed to load servers:', error);
+      Alert.alert('Error', 'Failed to load VPN servers');
+    }
+  };
+
+  const checkActiveSession = async () => {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/sessions/active`);
+      const activeSession = response.data;
+      
+      if (activeSession) {
+        // Find the server for this session
+        const serverResponse = await axios.get(`${API_BASE_URL}/servers`);
+        const server = serverResponse.data.find((s: VPNServer) => s.id === activeSession.server_id);
+        
+        if (server) {
+          setSelectedServer(server);
+          setConnectionStats(prev => ({
+            ...prev,
+            isConnected: true,
+            connectedServer: server,
+            currentSession: activeSession,
+          }));
+          setConnectionStartTime(new Date(activeSession.start_time));
+        }
+      }
+    } catch (error) {
+      console.error('Failed to check active session:', error);
+    }
+  };
 
   // Timer for connection duration
   useEffect(() => {
@@ -106,7 +137,10 @@ export default function HaloVPN() {
           downloadSpeed: `${downloadSpeed} KB/s`,
         }));
         
-        setDataCounter(newDataUsed);
+        // Update session data in backend
+        if (connectionStats.currentSession) {
+          updateSessionData(connectionStats.currentSession.id, newDataUsed);
+        }
       }, 1000);
     }
     
@@ -115,35 +149,76 @@ export default function HaloVPN() {
     };
   }, [connectionStats.isConnected, connectionStartTime]);
 
+  const updateSessionData = async (sessionId: string, dataUsedMb: number) => {
+    try {
+      await axios.put(`${API_BASE_URL}/sessions/${sessionId}`, {
+        data_used_mb: dataUsedMb,
+      });
+    } catch (error) {
+      console.error('Failed to update session data:', error);
+    }
+  };
+
   const handleConnect = async () => {
     if (!selectedServer) {
-      alert('Please select a server first');
+      Alert.alert('Error', 'Please select a server first');
       return;
     }
 
-    if (connectionStats.isConnected) {
-      // Disconnect
-      setConnectionStats(prev => ({
-        ...prev,
-        isConnected: false,
-        connectedServer: null,
-        connectionTime: '00:00:00',
-        dataUsed: '0 MB',
-        uploadSpeed: '0 KB/s',
-        downloadSpeed: '0 KB/s',
-      }));
-      setConnectionStartTime(null);
-      
-      // Show connection summary
-      alert(`Connection Summary:\nServer: ${selectedServer.city}, ${selectedServer.country}\nDuration: ${connectionStats.connectionTime}\nData Used: ${connectionStats.dataUsed}`);
-    } else {
-      // Connect
-      setConnectionStats(prev => ({
-        ...prev,
-        isConnected: true,
-        connectedServer: selectedServer,
-      }));
-      setConnectionStartTime(new Date());
+    setLoading(true);
+
+    try {
+      if (connectionStats.isConnected) {
+        // Disconnect
+        if (connectionStats.currentSession) {
+          const duration = connectionStartTime ? 
+            Math.floor((new Date().getTime() - connectionStartTime.getTime()) / 1000) : 0;
+          
+          await axios.delete(`${API_BASE_URL}/sessions/${connectionStats.currentSession.id}`);
+          
+          // Show connection summary
+          Alert.alert(
+            'Connection Summary',
+            `Server: ${selectedServer.city}, ${selectedServer.country}\nDuration: ${connectionStats.connectionTime}\nData Used: ${connectionStats.dataUsed}`,
+            [{ text: 'OK' }]
+          );
+        }
+        
+        setConnectionStats(prev => ({
+          ...prev,
+          isConnected: false,
+          connectedServer: null,
+          connectionTime: '00:00:00',
+          dataUsed: '0 MB',
+          uploadSpeed: '0 KB/s',
+          downloadSpeed: '0 KB/s',
+          currentSession: null,
+        }));
+        setConnectionStartTime(null);
+      } else {
+        // Connect
+        const sessionData = {
+          server_id: selectedServer.id,
+          server_country: selectedServer.country,
+          server_city: selectedServer.city,
+        };
+        
+        const response = await axios.post(`${API_BASE_URL}/sessions`, sessionData);
+        const newSession = response.data;
+        
+        setConnectionStats(prev => ({
+          ...prev,
+          isConnected: true,
+          connectedServer: selectedServer,
+          currentSession: newSession,
+        }));
+        setConnectionStartTime(new Date());
+      }
+    } catch (error) {
+      console.error('Connection failed:', error);
+      Alert.alert('Error', 'Failed to connect to VPN server');
+    } finally {
+      setLoading(false);
     }
   };
 
