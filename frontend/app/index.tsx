@@ -610,4 +610,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#888',
   },
+  loadText: {
+    fontSize: 10,
+    color: '#666',
+    marginTop: 2,
+  },
 });
