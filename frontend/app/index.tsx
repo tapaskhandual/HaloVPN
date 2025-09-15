@@ -245,7 +245,7 @@ export default function HaloVPN() {
     }, {} as Record<string, VPNServer[]>);
   };
 
-  const groupedServers = groupServersByCountry(MOCK_SERVERS);
+  const groupedServers = groupServersByCountry(servers);
 
   if (showServerList) {
     return (
@@ -289,6 +289,9 @@ export default function HaloVPN() {
                       {getSignalBars(server.signal)}
                     </View>
                     <Text style={styles.signalText}>{server.signal}%</Text>
+                    {server.load !== undefined && (
+                      <Text style={styles.loadText}>Load: {server.load}%</Text>
+                    )}
                   </View>
                 </TouchableOpacity>
               ))}
