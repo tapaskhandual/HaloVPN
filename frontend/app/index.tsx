@@ -1,30 +1,511 @@
-import { Text, View, StyleSheet, Image } from "react-native";
+import React, { useState, useEffect } from 'react';
+import { 
+  Text, 
+  View, 
+  StyleSheet, 
+  TouchableOpacity, 
+  ScrollView, 
+  SafeAreaView,
+  Dimensions 
+} from "react-native";
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 
-const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+const { width, height } = Dimensions.get('window');
 
-export default function Index() {
-  console.log(EXPO_PUBLIC_BACKEND_URL, "EXPO_PUBLIC_BACKEND_URL");
+interface VPNServer {
+  id: string;
+  country: string;
+  city: string;
+  flag: string;
+  signal: number;
+  premium: boolean;
+}
+
+interface ConnectionStats {
+  isConnected: boolean;
+  connectedServer: VPNServer | null;
+  connectionTime: string;
+  dataUsed: string;
+  uploadSpeed: string;
+  downloadSpeed: string;
+}
+
+const MOCK_SERVERS: VPNServer[] = [
+  { id: '1', country: 'United States', city: 'New York', flag: '🇺🇸', signal: 95, premium: false },
+  { id: '2', country: 'United States', city: 'Los Angeles', flag: '🇺🇸', signal: 88, premium: false },
+  { id: '3', country: 'United Kingdom', city: 'London', flag: '🇬🇧', signal: 92, premium: false },
+  { id: '4', country: 'Germany', city: 'Berlin', flag: '🇩🇪', signal: 89, premium: false },
+  { id: '5', country: 'France', city: 'Paris', flag: '🇫🇷', signal: 85, premium: false },
+  { id: '6', country: 'Canada', city: 'Toronto', flag: '🇨🇦', signal: 91, premium: false },
+  { id: '7', country: 'Japan', city: 'Tokyo', flag: '🇯🇵', signal: 87, premium: false },
+  { id: '8', country: 'Singapore', city: 'Singapore', flag: '🇸🇬', signal: 93, premium: false },
+  { id: '9', country: 'Australia', city: 'Sydney', flag: '🇦🇺', signal: 84, premium: false },
+  { id: '10', country: 'Netherlands', city: 'Amsterdam', flag: '🇳🇱', signal: 90, premium: false },
+];
+
+export default function HaloVPN() {
+  const [connectionStats, setConnectionStats] = useState<ConnectionStats>({
+    isConnected: false,
+    connectedServer: null,
+    connectionTime: '00:00:00',
+    dataUsed: '0 MB',
+    uploadSpeed: '0 KB/s',
+    downloadSpeed: '0 KB/s',
+  });
+  
+  const [selectedServer, setSelectedServer] = useState<VPNServer | null>(null);
+  const [showServerList, setShowServerList] = useState(false);
+  const [connectionStartTime, setConnectionStartTime] = useState<Date | null>(null);
+  const [dataCounter, setDataCounter] = useState(0);
+
+  // Timer for connection duration
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (connectionStats.isConnected && connectionStartTime) {
+      interval = setInterval(() => {
+        const now = new Date();
+        const diff = now.getTime() - connectionStartTime.getTime();
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        
+        const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        // Simulate data usage and speeds
+        const newDataUsed = Math.floor(diff / 1000 * 0.5); // ~0.5 MB per second simulation
+        const uploadSpeed = Math.floor(Math.random() * 100) + 50;
+        const downloadSpeed = Math.floor(Math.random() * 200) + 100;
+        
+        setConnectionStats(prev => ({
+          ...prev,
+          connectionTime: timeString,
+          dataUsed: `${newDataUsed} MB`,
+          uploadSpeed: `${uploadSpeed} KB/s`,
+          downloadSpeed: `${downloadSpeed} KB/s`,
+        }));
+        
+        setDataCounter(newDataUsed);
+      }, 1000);
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [connectionStats.isConnected, connectionStartTime]);
+
+  const handleConnect = async () => {
+    if (!selectedServer) {
+      alert('Please select a server first');
+      return;
+    }
+
+    if (connectionStats.isConnected) {
+      // Disconnect
+      setConnectionStats(prev => ({
+        ...prev,
+        isConnected: false,
+        connectedServer: null,
+        connectionTime: '00:00:00',
+        dataUsed: '0 MB',
+        uploadSpeed: '0 KB/s',
+        downloadSpeed: '0 KB/s',
+      }));
+      setConnectionStartTime(null);
+      
+      // Show connection summary
+      alert(`Connection Summary:\nServer: ${selectedServer.city}, ${selectedServer.country}\nDuration: ${connectionStats.connectionTime}\nData Used: ${connectionStats.dataUsed}`);
+    } else {
+      // Connect
+      setConnectionStats(prev => ({
+        ...prev,
+        isConnected: true,
+        connectedServer: selectedServer,
+      }));
+      setConnectionStartTime(new Date());
+    }
+  };
+
+  const getSignalBars = (signal: number) => {
+    const bars = Math.ceil(signal / 25);
+    return Array(4).fill(0).map((_, i) => (
+      <View
+        key={i}
+        style={[
+          styles.signalBar,
+          { backgroundColor: i < bars ? '#4CAF50' : '#333' }
+        ]}
+      />
+    ));
+  };
+
+  const groupServersByCountry = (servers: VPNServer[]) => {
+    return servers.reduce((acc, server) => {
+      if (!acc[server.country]) {
+        acc[server.country] = [];
+      }
+      acc[server.country].push(server);
+      return acc;
+    }, {} as Record<string, VPNServer[]>);
+  };
+
+  const groupedServers = groupServersByCountry(MOCK_SERVERS);
+
+  if (showServerList) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="light" />
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => setShowServerList(false)}
+          >
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Select Server</Text>
+        </View>
+        
+        <ScrollView style={styles.serverList}>
+          {Object.entries(groupedServers).map(([country, servers]) => (
+            <View key={country} style={styles.countryGroup}>
+              <Text style={styles.countryHeader}>{country}</Text>
+              {servers.map((server) => (
+                <TouchableOpacity
+                  key={server.id}
+                  style={[
+                    styles.serverItem,
+                    selectedServer?.id === server.id && styles.selectedServer
+                  ]}
+                  onPress={() => {
+                    setSelectedServer(server);
+                    setShowServerList(false);
+                  }}
+                >
+                  <View style={styles.serverInfo}>
+                    <Text style={styles.serverFlag}>{server.flag}</Text>
+                    <View style={styles.serverDetails}>
+                      <Text style={styles.serverCity}>{server.city}</Text>
+                      <Text style={styles.serverCountry}>{server.country}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.serverStats}>
+                    <View style={styles.signalContainer}>
+                      {getSignalBars(server.signal)}
+                    </View>
+                    <Text style={styles.signalText}>{server.signal}%</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ))}
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <View style={styles.container}>
-      <Image
-        source={require("../assets/images/app-image.png")}
-        style={styles.image}
-      />
-    </View>
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="light" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.logoContainer}>
+          <Ionicons name="shield-checkmark" size={32} color="#00D4FF" />
+          <Text style={styles.appName}>HaloVPN</Text>
+        </View>
+      </View>
+
+      {/* Connection Status */}
+      <View style={styles.statusContainer}>
+        <View style={[
+          styles.connectionCircle,
+          { backgroundColor: connectionStats.isConnected ? '#4CAF50' : '#FF5252' }
+        ]}>
+          <Ionicons 
+            name={connectionStats.isConnected ? "shield-checkmark" : "shield-outline"} 
+            size={60} 
+            color="#fff" 
+          />
+        </View>
+        
+        <Text style={styles.statusText}>
+          {connectionStats.isConnected ? 'Connected' : 'Disconnected'}
+        </Text>
+        
+        {connectionStats.connectedServer && (
+          <Text style={styles.serverText}>
+            {connectionStats.connectedServer.flag} {connectionStats.connectedServer.city}, {connectionStats.connectedServer.country}
+          </Text>
+        )}
+      </View>
+
+      {/* Connection Stats */}
+      {connectionStats.isConnected && (
+        <View style={styles.statsContainer}>
+          <View style={styles.statItem}>
+            <Ionicons name="time-outline" size={20} color="#00D4FF" />
+            <Text style={styles.statLabel}>Duration</Text>
+            <Text style={styles.statValue}>{connectionStats.connectionTime}</Text>
+          </View>
+          
+          <View style={styles.statItem}>
+            <Ionicons name="analytics-outline" size={20} color="#00D4FF" />
+            <Text style={styles.statLabel}>Data Used</Text>
+            <Text style={styles.statValue}>{connectionStats.dataUsed}</Text>
+          </View>
+          
+          <View style={styles.statRow}>
+            <View style={styles.statItem}>
+              <Ionicons name="arrow-up-outline" size={16} color="#4CAF50" />
+              <Text style={styles.statSmallLabel}>Upload</Text>
+              <Text style={styles.statSmallValue}>{connectionStats.uploadSpeed}</Text>
+            </View>
+            
+            <View style={styles.statItem}>
+              <Ionicons name="arrow-down-outline" size={16} color="#2196F3" />
+              <Text style={styles.statSmallLabel}>Download</Text>
+              <Text style={styles.statSmallValue}>{connectionStats.downloadSpeed}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Server Selection */}
+      <TouchableOpacity 
+        style={styles.serverSelector}
+        onPress={() => setShowServerList(true)}
+      >
+        <View style={styles.selectorContent}>
+          <Ionicons name="server-outline" size={24} color="#00D4FF" />
+          <View style={styles.selectorText}>
+            <Text style={styles.selectorLabel}>Server</Text>
+            <Text style={styles.selectorValue}>
+              {selectedServer ? `${selectedServer.flag} ${selectedServer.city}` : 'Select Server'}
+            </Text>
+          </View>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#666" />
+      </TouchableOpacity>
+
+      {/* Connect Button */}
+      <TouchableOpacity 
+        style={[
+          styles.connectButton,
+          { backgroundColor: connectionStats.isConnected ? '#FF5252' : '#4CAF50' }
+        ]}
+        onPress={handleConnect}
+      >
+        <Text style={styles.connectButtonText}>
+          {connectionStats.isConnected ? 'Disconnect' : 'Connect'}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Footer */}
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>© Tapas Khandual</Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0c0c0c",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: '#0A0A0A',
   },
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1A1A1A',
+  },
+  backButton: {
+    marginRight: 15,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  logoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  appName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginLeft: 10,
+  },
+  statusContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  connectionCircle: {
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  statusText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 10,
+  },
+  serverText: {
+    fontSize: 16,
+    color: '#888',
+  },
+  statsContainer: {
+    backgroundColor: '#1A1A1A',
+    marginHorizontal: 20,
+    borderRadius: 15,
+    padding: 20,
+    marginBottom: 20,
+  },
+  statItem: {
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  statLabel: {
+    fontSize: 14,
+    color: '#888',
+    marginTop: 5,
+  },
+  statValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginTop: 2,
+  },
+  statRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  statSmallLabel: {
+    fontSize: 12,
+    color: '#888',
+    marginTop: 3,
+  },
+  statSmallValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginTop: 1,
+  },
+  serverSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#1A1A1A',
+    marginHorizontal: 20,
+    borderRadius: 15,
+    padding: 20,
+    marginBottom: 30,
+  },
+  selectorContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  selectorText: {
+    marginLeft: 15,
+  },
+  selectorLabel: {
+    fontSize: 14,
+    color: '#888',
+  },
+  selectorValue: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginTop: 2,
+  },
+  connectButton: {
+    marginHorizontal: 20,
+    borderRadius: 25,
+    paddingVertical: 18,
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  connectButtonText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  footer: {
+    alignItems: 'center',
+    paddingBottom: 20,
+  },
+  footerText: {
+    fontSize: 12,
+    color: '#666',
+  },
+  serverList: {
+    flex: 1,
+    backgroundColor: '#0A0A0A',
+  },
+  countryGroup: {
+    marginBottom: 20,
+  },
+  countryHeader: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#00D4FF',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: '#1A1A1A',
+  },
+  serverItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1A1A1A',
+  },
+  selectedServer: {
+    backgroundColor: '#00D4FF20',
+  },
+  serverInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  serverFlag: {
+    fontSize: 24,
+    marginRight: 15,
+  },
+  serverDetails: {},
+  serverCity: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  serverCountry: {
+    fontSize: 14,
+    color: '#888',
+  },
+  serverStats: {
+    alignItems: 'center',
+  },
+  signalContainer: {
+    flexDirection: 'row',
+    marginBottom: 5,
+  },
+  signalBar: {
+    width: 3,
+    height: 12,
+    marginHorizontal: 1,
+    borderRadius: 1,
+  },
+  signalText: {
+    fontSize: 12,
+    color: '#888',
   },
 });
