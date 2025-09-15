@@ -414,7 +414,7 @@ export default function HaloVPN() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: '#0B1426', // Deep space blue
   },
   header: {
     flexDirection: 'row',
@@ -422,7 +422,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A1A1A',
+    borderBottomColor: '#1A2B4A',
+    backgroundColor: '#0F1B2E',
   },
   backButton: {
     marginRight: 15,
@@ -430,7 +431,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
   },
   logoContainer: {
     flexDirection: 'row',
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
     marginLeft: 10,
   },
   statusContainer: {
@@ -453,23 +454,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
+    shadowColor: '#4A90E2',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 20,
+    elevation: 20,
   },
   statusText: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
     marginBottom: 10,
   },
   serverText: {
     fontSize: 16,
-    color: '#888',
+    color: '#A5C9EA',
   },
   statsContainer: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: 'rgba(26, 43, 74, 0.8)',
     marginHorizontal: 20,
     borderRadius: 15,
     padding: 20,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#2A4A73',
+    shadowColor: '#4A90E2',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
   statItem: {
     alignItems: 'center',
@@ -477,13 +490,13 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 14,
-    color: '#888',
+    color: '#A5C9EA',
     marginTop: 5,
   },
   statValue: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
     marginTop: 2,
   },
   statRow: {
@@ -492,24 +505,31 @@ const styles = StyleSheet.create({
   },
   statSmallLabel: {
     fontSize: 12,
-    color: '#888',
+    color: '#A5C9EA',
     marginTop: 3,
   },
   statSmallValue: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
     marginTop: 1,
   },
   serverSelector: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#1A1A1A',
+    backgroundColor: 'rgba(26, 43, 74, 0.8)',
     marginHorizontal: 20,
     borderRadius: 15,
     padding: 20,
     marginBottom: 30,
+    borderWidth: 1,
+    borderColor: '#2A4A73',
+    shadowColor: '#4A90E2',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
   selectorContent: {
     flexDirection: 'row',
@@ -520,12 +540,12 @@ const styles = StyleSheet.create({
   },
   selectorLabel: {
     fontSize: 14,
-    color: '#888',
+    color: '#A5C9EA',
   },
   selectorValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
     marginTop: 2,
   },
   connectButton: {
@@ -534,11 +554,16 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     alignItems: 'center',
     marginBottom: 20,
+    shadowColor: '#4A90E2',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 15,
+    elevation: 8,
   },
   connectButtonText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#FFFFFF',
   },
   footer: {
     alignItems: 'center',
@@ -546,11 +571,11 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 12,
-    color: '#666',
+    color: '#6B8BB5',
   },
   serverList: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: '#0B1426',
   },
   countryGroup: {
     marginBottom: 20,
@@ -558,10 +583,12 @@ const styles = StyleSheet.create({
   countryHeader: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#00D4FF',
+    color: '#4A90E2',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: '#1A1A1A',
+    backgroundColor: 'rgba(26, 43, 74, 0.9)',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2A4A73',
   },
   serverItem: {
     flexDirection: 'row',
@@ -570,10 +597,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A1A1A',
+    borderBottomColor: '#1A2B4A',
+    backgroundColor: 'rgba(15, 27, 46, 0.8)',
   },
   selectedServer: {
-    backgroundColor: '#00D4FF20',
+    backgroundColor: 'rgba(74, 144, 226, 0.2)',
+    borderLeftWidth: 4,
+    borderLeftColor: '#4A90E2',
   },
   serverInfo: {
     flexDirection: 'row',
@@ -587,11 +617,11 @@ const styles = StyleSheet.create({
   serverCity: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#E6F2FF',
   },
   serverCountry: {
     fontSize: 14,
-    color: '#888',
+    color: '#A5C9EA',
   },
   serverStats: {
     alignItems: 'center',
@@ -608,11 +638,11 @@ const styles = StyleSheet.create({
   },
   signalText: {
     fontSize: 12,
-    color: '#888',
+    color: '#A5C9EA',
   },
   loadText: {
     fontSize: 10,
-    color: '#666',
+    color: '#6B8BB5',
     marginTop: 2,
   },
 });
