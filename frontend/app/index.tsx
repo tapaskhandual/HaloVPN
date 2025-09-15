@@ -390,12 +390,16 @@ export default function HaloVPN() {
       <TouchableOpacity 
         style={[
           styles.connectButton,
-          { backgroundColor: connectionStats.isConnected ? '#FF5252' : '#4CAF50' }
+          { 
+            backgroundColor: connectionStats.isConnected ? '#FF5252' : '#4CAF50',
+            opacity: loading ? 0.7 : 1
+          }
         ]}
         onPress={handleConnect}
+        disabled={loading}
       >
         <Text style={styles.connectButtonText}>
-          {connectionStats.isConnected ? 'Disconnect' : 'Connect'}
+          {loading ? 'Connecting...' : (connectionStats.isConnected ? 'Disconnect' : 'Connect')}
         </Text>
       </TouchableOpacity>
 
