@@ -15,6 +15,9 @@ import axios from 'axios';
 
 const { width, height } = Dimensions.get('window');
 
+const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+const API_BASE_URL = `${EXPO_PUBLIC_BACKEND_URL}/api`;
+
 interface VPNServer {
   id: string;
   country: string;
@@ -22,6 +25,20 @@ interface VPNServer {
   flag: string;
   signal: number;
   premium: boolean;
+  load?: number;
+}
+
+interface ConnectionSession {
+  id: string;
+  user_id: string;
+  server_id: string;
+  server_country: string;
+  server_city: string;
+  start_time: string;
+  end_time?: string;
+  duration_seconds?: number;
+  data_used_mb: number;
+  is_active: boolean;
 }
 
 interface ConnectionStats {
@@ -31,6 +48,7 @@ interface ConnectionStats {
   dataUsed: string;
   uploadSpeed: string;
   downloadSpeed: string;
+  currentSession: ConnectionSession | null;
 }
 
 const MOCK_SERVERS: VPNServer[] = [
