@@ -6,10 +6,12 @@ import {
   TouchableOpacity, 
   ScrollView, 
   SafeAreaView,
-  Dimensions 
+  Dimensions,
+  Alert
 } from "react-native";
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import axios from 'axios';
 
 const { width, height } = Dimensions.get('window');
 
